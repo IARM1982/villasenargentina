@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Interactivo - Barrios Populares de Argentina (RENABAP)</title>
+    <meta name="description"
+        content="Visualización interactiva de los barrios populares de Argentina según el Registro Nacional de Barrios Populares">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+    <!-- Leaflet MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loader-container">
+            <div class="loader"></div>
+            <h2>Cargando Mapa de Barrios Populares</h2>
+            <p id="loading-status">Descargando datos geográficos...</p>
+            <div class="progress-bar">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header id="header">
+        <div class="header-content">
+            <div class="logo">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                </svg>
+                <h1>Barrios Populares de Argentina</h1>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span class="stat-number" id="total-barrios">--</span>
+                    <span class="stat-label">Barrios</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="total-familias">--</span>
+                    <span class="stat-label">Familias</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="total-viviendas">--</span>
+                    <span class="stat-label">Viviendas</span>
+                </div>
+            </div>
+            <button id="toggle-sidebar" class="toggle-btn" title="Mostrar/Ocultar Panel">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <!-- Search -->
+            <div class="sidebar-section">
+                <h3>Buscar Barrio</h3>
+                <div class="search-container">
+                    <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
+                        stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Nombre del barrio...">
+                </div>
+                <div id="search-results" class="search-results"></div>
+            </div>
+
+            <!-- Filters -->
+            <div class="sidebar-section">
+                <h3>Filtros</h3>
+
+                <div class="filter-group">
+                    <label for="filter-provincia">Provincia</label>
+                    <select id="filter-provincia">
+                        <option value="">Todas las provincias</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-clasificacion">Clasificación</label>
+                    <select id="filter-clasificacion">
+                        <option value="">Todas</option>
+                        <option value="Villa">Villa</option>
+                        <option value="Asentamiento">Asentamiento</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-decada">Década de Creación</label>
+                    <select id="filter-decada">
+                        <option value="">Todas las décadas</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-electricidad">Energía Eléctrica</label>
+                    <select id="filter-electricidad">
+                        <option value="">Todas</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="filter-agua">Agua Corriente</label>
+                    <select id="filter-agua">
+                        <option value="">Todas</option>
+                    </select>
+                </div>
+
+                <button id="clear-filters" class="btn-secondary">Limpiar Filtros</button>
+                <button id="apply-filters" class="btn-primary">Aplicar Filtros</button>
+            </div>
+
+            <!-- Legend -->
+            <div class="sidebar-section">
+                <h3>Leyenda</h3>
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #e74c3c;"></span>
+                        <span>Villa</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #3498db;"></span>
+                        <span>Asentamiento</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="sidebar-section">
+                <h3>Estadísticas Filtradas</h3>
+                <div class="stats-panel">
+                    <div class="stat-row">
+                        <span>Barrios mostrados:</span>
+                        <span id="filtered-count">--</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Familias:</span>
+                        <span id="filtered-familias">--</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Viviendas:</span>
+                        <span id="filtered-viviendas">--</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Superficie total:</span>
+                        <span id="filtered-superficie">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Source -->
+            <div class="sidebar-section data-source">
+                <p>Fuente: <a href="https://archivo.infraestructura.gob.ar/dataset/ssisu/20231205_info_publica.geojson"
+                        target="_blank">RENABAP - Ministerio de Infraestructura</a></p>
+            </div>
+        </aside>
+
+        <!-- Map Container -->
+        <div id="map"></div>
+    </div>
+
+    <!-- Detail Panel -->
+    <div id="detail-panel" class="detail-panel hidden">
+        <button id="close-detail" class="close-btn">&times;</button>
+        <div id="detail-content"></div>
+    </div>
+
+    <!-- Charts Modal -->
+    <div id="charts-modal" class="modal hidden">
+        <div class="modal-content">
+            <button id="close-modal" class="close-btn">&times;</button>
+            <h2>Estadísticas Generales</h2>
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3>Barrios por Provincia</h3>
+                    <canvas id="chart-provincias"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Clasificación</h3>
+                    <canvas id="chart-clasificacion"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Década de Creación</h3>
+                    <canvas id="chart-decadas"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Acceso a Servicios</h3>
+                    <canvas id="chart-servicios"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Chart Button -->
+    <button id="show-charts" class="floating-btn" title="Ver Estadísticas">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+    </button>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Leaflet MarkerCluster -->
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- App JS -->
+    <script src="app.js"></script>
+</body>
+
+</html>
